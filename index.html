@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Control</title>
+<style>
+  body{margin:0 auto;padding:16px;max-width:640px;background:#0b0d10;color:#e8eaed;font-family:"Segoe UI",system-ui,sans-serif}
+  h1{font-size:20px;letter-spacing:4px;text-transform:uppercase;border-left:6px solid #e10600;padding-left:12px}
+  label,h2{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#8b929c}
+  input{box-sizing:border-box;width:100%;margin-top:6px;padding:10px;font-size:16px;border-radius:4px;border:1px solid #2c313a;background:#14171c;color:#fff}
+  #track{margin-top:16px;padding:18px;text-align:center;font-weight:800;font-size:22px;letter-spacing:3px;background:#14171c;border:1px solid #2c313a;border-bottom:6px solid #444}
+  #buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+  button{padding:20px 10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:1px;text-align:left;color:#fff;background:#181c22;border:1px solid #2c313a;border-left:8px solid;border-radius:4px}
+  button:disabled{opacity:.4}
+  #status{min-height:22px;margin-top:10px;color:#8b929c}
+  #log{list-style:none;padding:0;font-family:ui-monospace,monospace;font-size:13px}
+  #log li{padding:6px 0;border-bottom:1px solid #20242b}
+</style>
+</head>
+<body>
+<h1>Race Control</h1>
+<label for="url">Paste your Discord webhook URL</label>
+<input id="url" type="password" autocomplete="off">
+<div id="track">AWAITING SIGNAL</div>
+<div id="buttons"></div>
+<div id="status" role="status"></div>
+<h2>Message log</h2>
+<ul id="log"></ul>
+<script>
+const FLAGS = [
+  ["🟢","GREEN FLAG","Track is clear. Racing!",0x2ECC71],
+  ["🟡","YELLOW FLAG","Slow down. No overtaking.",0xF1C40F],
+  ["🔴","RED FLAG","Session stopped. Slow down and return to the pits.",0xE74C3C],
+  ["🚓","SAFETY CAR","Safety car deployed. Line up behind it. No overtaking.",0xE67E22],
+  ["⚠️","VIRTUAL SAFETY CAR","Slow to VSC pace. No overtaking.",0xE67E22],
+  ["🟠","VSC ENDING","Virtual safety car ending. Prepare to resume racing.",0xE67E22],
+  ["🔁","SAFETY CAR IN THIS LAP","Get ready for the restart.",0x2ECC71],
+  ["🔵","BLUE FLAG","Faster car behind. Let it through.",0x3498DB],
+  ["🏳️","WHITE FLAG","Final lap!",0xFFFFFF],
+  ["🏁","CHECKERED FLAG","The race is over!",0x111111]
+];
+const input = document.getElementById("url");
+const status = document.getElementById("status");
+try { input.value = localStorage.getItem("rcHook") || ""; } catch (e) {}
+
+for (const [emoji, title, text, color] of FLAGS) {
+  const b = document.createElement("button");
+  b.textContent = emoji + " " + title;
+  const hex = color === 0x111111 ? 0xBBBBBB : color;
+  const css = "#" + hex.toString(16).padStart(6, "0");
+  b.style.borderLeftColor = css;
+  b.onclick = async () => {
+    const url = input.value.trim();
+    if (!/^https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\//.test(url)) {
+      status.textContent = "Paste your webhook URL first.";
+      return;
+    }
+    b.disabled = true;
+    status.textContent = "Sending...";
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username: "Race Control",
+          embeds: [{title: emoji + " " + title, description: text, color}]})
+      });
+      if (!r.ok) throw new Error("Discord said " + r.status);
+      status.textContent = "Sent: " + title;
+      if (title !== "BLUE FLAG") {
+        const t = document.getElementById("track");
+        t.textContent = title;
+        t.style.borderBottomColor = css;
+      }
+      const li = document.createElement("li");
+      li.textContent = new Date().toLocaleTimeString() + "  " + emoji + " " + title;
+      document.getElementById("log").prepend(li);
+      try { localStorage.setItem("rcHook", url); } catch (e) {}
+    } catch (e) {
+      status.textContent = "Not sent. " + e.message;
+    }
+    b.disabled = false;
+  };
+  document.getElementById("buttons").appendChild(b);
+}
+</script>
+</body>
+</html>
