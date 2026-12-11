@@ -11,7 +11,8 @@
   input{box-sizing:border-box;width:100%;margin-top:6px;padding:10px;font-size:16px;border-radius:4px;border:1px solid #2c313a;background:#14171c;color:#fff}
   #track{margin-top:16px;padding:18px;text-align:center;font-weight:800;font-size:22px;letter-spacing:3px;background:#14171c;border:1px solid #2c313a;border-bottom:6px solid #444}
   #buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-  button{padding:20px 10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:1px;text-align:left;color:#fff;background:#181c22;border:1px solid #2c313a;border-left:8px solid;border-radius:4px}
+  button{padding:20px 10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:1px;text-align:left;color:#fff;background:#181c22;border:1px solid #2c313a;border-left:8px solid;border-radius:4px;cursor:pointer}
+  button:hover{background:#232830}
   button:disabled{opacity:.4}
   #status{min-height:22px;margin-top:10px;color:#8b929c}
   #log{list-style:none;padding:0;font-family:ui-monospace,monospace;font-size:13px}
@@ -22,23 +23,23 @@
 <h1>Race Control</h1>
 <label for="url">Paste your Discord webhook URL</label>
 <input id="url" type="password" autocomplete="off">
-<div id="track">AWAITING SIGNAL</div>
+<div id="track" role="status">AWAITING SIGNAL</div>
 <div id="buttons"></div>
 <div id="status" role="status"></div>
 <h2>Message log</h2>
 <ul id="log"></ul>
 <script>
 const FLAGS = [
-  ["🟢","GREEN FLAG","Track is clear. Racing!",0x2ECC71],
-  ["🟡","YELLOW FLAG","Slow down. No overtaking.",0xF1C40F],
-  ["🔴","RED FLAG","Session stopped. Slow down and return to the pits.",0xE74C3C],
-  ["🚓","SAFETY CAR","Safety car deployed. Line up behind it. No overtaking.",0xE67E22],
-  ["⚠️","VIRTUAL SAFETY CAR","Slow to VSC pace. No overtaking.",0xE67E22],
-  ["🟠","VSC ENDING","Virtual safety car ending. Prepare to resume racing.",0xE67E22],
-  ["🔁","SAFETY CAR IN THIS LAP","Get ready for the restart.",0x2ECC71],
-  ["🔵","BLUE FLAG","Faster car behind. Let it through.",0x3498DB],
-  ["🏳️","WHITE FLAG","Final lap!",0xFFFFFF],
-  ["🏁","CHECKERED FLAG","The race is over!",0x111111]
+  ["🟢","GREEN FLAG","**Track clear.** Racing may resume at full speed. Green flag conditions apply.",0x2ECC71],
+  ["🟡","YELLOW FLAG","**Incident on track.** Reduce speed and be prepared to change direction. **No overtaking** in the affected area until the green flag is shown.",0xF1C40F],
+  ["🔴","RED FLAG","**Session suspended.** All drivers must slow down immediately and proceed to the pit lane. Do not overtake. Await further instructions from Race Control.",0xE74C3C],
+  ["🚓","SAFETY CAR DEPLOYED","**Safety car on track.** Form a single line behind the safety car and hold position. **No overtaking** is permitted. Maintain a safe gap.",0xE67E22],
+  ["⚠️","VIRTUAL SAFETY CAR","**VSC deployed.** All drivers must reduce speed to the VSC delta and hold their position. **No overtaking** is permitted.",0xE67E22],
+  ["🟠","VSC ENDING","**VSC ending.** Prepare to resume racing speed. Green flag conditions will apply shortly.",0xE67E22],
+  ["🔁","SAFETY CAR IN THIS LAP","**Safety car entering the pits at the end of this lap.** Maintain position and pace. Racing resumes at the green flag. Overtaking remains prohibited until the control line.",0x2ECC71],
+  ["🔵","BLUE FLAG","**Faster car approaching.** Lapped drivers must give way and allow the car behind to pass at the earliest safe opportunity.",0x3498DB],
+  ["🏳️","WHITE FLAG","**Final lap.** The race leader has started the last lap.",0xFFFFFF],
+  ["🏁","CHECKERED FLAG","**Race complete.** The session is over. Reduce speed, complete your in-lap and return to the pits. Results are subject to Race Control review.",0x111111]
 ];
 const input = document.getElementById("url");
 const status = document.getElementById("status");
@@ -48,8 +49,7 @@ for (const [emoji, title, text, color] of FLAGS) {
   const b = document.createElement("button");
   b.textContent = emoji + " " + title;
   const hex = color === 0x111111 ? 0xBBBBBB : color;
-  const css = "#" + hex.toString(16).padStart(6, "0");
-  b.style.borderLeftColor = css;
+  b.style.borderLeftColor = "#" + hex.toString(16).padStart(6, "0");
   b.onclick = async () => {
     const url = input.value.trim();
     if (!/^https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\//.test(url)) {
@@ -62,15 +62,16 @@ for (const [emoji, title, text, color] of FLAGS) {
       const r = await fetch(url, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({username: "Race Control",
-          embeds: [{title: emoji + " " + title, description: text, color}]})
+        body: JSON.stringify({username: "VPL Race Control",
+          embeds: [{title: emoji + " " + title, description: text, color, footer: {text: "VPL Race Control"}, timestamp: new Date().toISOString()}]})
       });
       if (!r.ok) throw new Error("Discord said " + r.status);
       status.textContent = "Sent: " + title;
+      // Blue flag is for one driver, so it does not change the track status
       if (title !== "BLUE FLAG") {
         const t = document.getElementById("track");
         t.textContent = title;
-        t.style.borderBottomColor = css;
+        t.style.borderBottomColor = "#" + hex.toString(16).padStart(6, "0");
       }
       const li = document.createElement("li");
       li.textContent = new Date().toLocaleTimeString() + "  " + emoji + " " + title;
