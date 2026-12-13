@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPL Side</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:#07080a;color:#f2f4f7;font-family:"Segoe UI",system-ui,sans-serif;padding:6px}
+  #bar{padding:7px 8px;margin-bottom:6px;border-radius:8px;background:#161a20;text-align:center;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;transition:background .2s,color .2s}
+  #bar span{display:block}
+  #bar span:last-child{margin-top:2px;font:10px ui-monospace,monospace;opacity:.7;letter-spacing:0}
+  #g{display:grid;grid-template-columns:1fr;gap:5px}
+  button{position:relative;overflow:hidden;min-height:44px;padding:0 10px 0 14px;border-radius:8px;border:1px solid #232830;background:#101318;color:#f2f4f7;font-family:inherit;cursor:pointer;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
+  button::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--c)}
+  button:active{transform:scale(.97)}
+  button i{font-style:normal;font-size:18px;line-height:1}
+  button b{font-size:11px;letter-spacing:1px;text-transform:uppercase}
+  button.armed{background:var(--c);color:#000}
+  button:disabled{opacity:.4}
+  #s{margin-top:6px;min-height:16px;font-size:11px;color:#7d8693;text-align:center}
+  #s.ok{color:#2ecc71}#s.bad{color:#ff6b5e}
+</style>
+</head>
+<body>
+<div id="bar"><span id="bt">Awaiting signal</span><span id="bs"></span></div>
+<div id="g"></div>
+<div id="s" role="status"></div>
+<script>
+const ITEMS = [
+ ["🟢","Green","GREEN FLAG","**Track clear.** Racing may resume at full speed. Green flag conditions apply.",0x2ECC71,0],
+ ["🟡","Yellow","YELLOW FLAG","**Incident on track.** Reduce speed and be prepared to change direction. **No overtaking** in the affected area until the green flag is shown.",0xF1C40F,0],
+ ["🔴","Red","RED FLAG","**Session suspended.** All drivers must slow down immediately and proceed to the pit lane. Do not overtake. Await further instructions from Race Control.",0xE74C3C,1],
+ ["🚓","SC","SAFETY CAR DEPLOYED","**Safety car on track.** Form a single line behind the safety car and hold position. **No overtaking** is permitted. Maintain a safe gap.",0xE67E22,0],
+ ["⚠️","VSC","VIRTUAL SAFETY CAR","**VSC deployed.** All drivers must reduce speed to the VSC delta and hold their position. **No overtaking** is permitted.",0xE67E22,0],
+ ["🟠","VSC end","VSC ENDING","**VSC ending.** Prepare to resume racing speed. Green flag conditions will apply shortly.",0xE67E22,0],
+ ["🔁","SC in","SAFETY CAR IN THIS LAP","**Safety car entering the pits at the end of this lap.** Maintain position and pace. Racing resumes at the green flag. Overtaking remains prohibited until the control line.",0x2ECC71,0],
+ ["🔵","Blue","BLUE FLAG","**Faster car approaching.** Lapped drivers must give way and allow the car behind to pass at the earliest safe opportunity.",0x3498DB,0],
+ ["🏳️","White","WHITE FLAG","**Final lap.** The race leader has started the last lap.",0xFFFFFF,0],
+ ["🏁","Finish","CHECKERED FLAG","**Race complete.** The session is over. Reduce speed, complete your in-lap and return to the pits. Results are subject to Race Control review.",0xDDDDDD,1]
+];
+const $ = id => document.getElementById(id);
+const css = n => "#" + n.toString(16).padStart(6, "0");
+const hookUrl = () => { try { return localStorage.getItem("rcHook") || ""; } catch (e) { return ""; } };
+const say = (m, c) => { $("s").textContent = m; $("s").className = c || ""; };
+
+async function send(it, btn) {
+  const [emoji, , title, text, color] = it;
+  const url = hookUrl().trim();
+  if (!/^https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\//.test(url)) {
+    say("No webhook saved. Open the main panel and paste it there first.", "bad"); return;
+  }
+  btn.disabled = true; say("Sending...");
+  try {
+    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username: "VPL Race Control", allowed_mentions: {parse: []},
+        embeds: [{title: emoji + " " + title, description: text, color, footer: {text: "VPL Race Control"}, timestamp: new Date().toISOString()}]})});
+    if (!r.ok) throw new Error("Discord said " + r.status);
+    say("Sent: " + title, "ok");
+    if (title !== "BLUE FLAG") {
+      const bar = $("bar"), light = [0xF1C40F,0xFFFFFF,0xDDDDDD,0x2ECC71].includes(color);
+      bar.style.background = css(color); bar.style.color = light ? "#000" : "#fff";
+      $("bt").textContent = title; $("bs").textContent = new Date().toLocaleTimeString();
+    }
+  } catch (e) { say("Not sent. " + e.message, "bad"); }
+  btn.disabled = false;
+}
+
+for (const it of ITEMS) {
+  const [emoji, label, , , color, confirm] = it;
+  const b = document.createElement("button");
+  b.style.setProperty("--c", css(color));
+  b.innerHTML = "<i></i><b></b>";
+  b.children[0].textContent = emoji; b.children[1].textContent = label;
+  let t = null;
+  b.onclick = () => {
+    if (confirm && !b.classList.contains("armed")) {
+      b.classList.add("armed"); b.children[1].textContent = "Again?";
+      t = setTimeout(() => { b.classList.remove("armed"); b.children[1].textContent = label; }, 3000);
+      return;
+    }
+    clearTimeout(t); b.classList.remove("armed"); b.children[1].textContent = label;
+    send(it, b);
+  };
+  $("g").appendChild(b);
+}
+</script>
+</body>
+</html>
