@@ -1,156 +1,96 @@
-doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>VPL Race Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VPL Driver Feed</title>
 <style>
-  :root{--bg:#07080a;--panel:#101318;--line:#232830;--text:#f2f4f7;--mute:#7d8693;--accent:#e10600}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;padding:14px;padding-bottom:40px;max-width:680px;margin-inline:auto}
-  header{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 12px}
-  header b{font-size:13px;letter-spacing:5px;text-transform:uppercase}
-  header b span{color:var(--accent)}
-  #clock{font:600 13px ui-monospace,monospace;color:var(--mute)}
-  #banner{border-radius:14px;padding:22px 16px;text-align:center;background:#161a20;border:1px solid var(--line);transition:background .25s,color .25s}
-  #banner small{display:block;font-size:11px;letter-spacing:4px;text-transform:uppercase;opacity:.75}
-  #banner strong{display:block;margin-top:6px;font-size:clamp(24px,8vw,38px);letter-spacing:2px;text-transform:uppercase}
-  #banner em{display:block;margin-top:6px;font:normal 12px ui-monospace,monospace;opacity:.75}
-  h2{margin:22px 2px 8px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--mute);font-weight:600}
-  .grid{display:grid;gap:10px}
-  .g3{grid-template-columns:repeat(3,1fr)}
-  .g2{grid-template-columns:repeat(2,1fr)}
-  .tile{position:relative;overflow:hidden;min-height:92px;padding:12px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform .08s}
-  .tile::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--c)}
-  .tile:active{transform:scale(.96)}
-  .tile .e{font-size:28px;line-height:1}
-  .tile .t{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;text-align:center}
-  .tile.armed{background:var(--c);color:#000}
-  .tile.armed .t{animation:p .6s infinite alternate}
-  .tile:disabled{opacity:.4}
-  @keyframes p{to{opacity:.45}}
-  #status{min-height:20px;margin:16px 2px 0;font-size:13px;color:var(--mute)}
-  #status.ok{color:#2ecc71}#status.bad{color:#ff6b5e}
-  details{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-  summary{cursor:pointer;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--mute)}
-  label{display:block;margin-top:12px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute)}
-  input{width:100%;margin-top:6px;padding:11px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:#0a0c0f;color:#fff}
-  .row{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}
-  .row input{width:auto;margin:0}
-  #log{list-style:none;margin:0;padding:0;font:13px ui-monospace,monospace}
-  #log li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
-  #log li span:last-child{color:var(--mute)}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#07080a;color:#f2f4f7;font-family:"Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;transition:background .2s,color .2s}
+  #top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:12px;letter-spacing:3px;text-transform:uppercase}
+  #top b span{color:#e10600}
+  #dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#7d8693;margin-right:8px}
+  #dot.on{background:#2ecc71}
+  #main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px}
+  #emoji{font-size:clamp(48px,16vw,110px);line-height:1}
+  #title{margin-top:10px;font-size:clamp(26px,9vw,64px);font-weight:800;letter-spacing:2px;text-transform:uppercase}
+  #desc{margin-top:10px;max-width:760px;font-size:clamp(15px,3.5vw,24px);line-height:1.4;opacity:.9}
+  #time{margin-top:12px;font:13px ui-monospace,monospace;opacity:.7}
+  #setup{padding:14px;max-width:420px;margin:0 auto;width:100%}
+  input,button{width:100%;padding:12px;font-size:16px;font-family:inherit;border-radius:8px;border:1px solid #232830;background:#0a0c0f;color:#fff}
+  button{margin-top:10px;border:0;background:#e10600;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer}
+  #hint{padding:10px 14px;font-size:12px;color:#7d8693;text-align:center}
 </style>
 </head>
 <body>
-<header><b>VPL <span>Race Control</span></b><div id="clock"></div></header>
-
-<div id="banner"><small>Track status</small><strong id="bt">Awaiting signal</strong><em id="bs">No flag sent yet</em></div>
-
-<h2>Track</h2>
-<div class="grid g3" id="g-track"></div>
-<h2>Neutralisation</h2>
-<div class="grid g2" id="g-neutral"></div>
-<h2>Flags</h2>
-<div class="grid g3" id="g-flags"></div>
-
-<div id="status" role="status"></div>
-
-<details id="settings">
-  <summary>Connections</summary>
-  <label for="url">Discord webhook URL</label>
-  <input id="url" type="password" autocomplete="off">
-  <label for="erlc">ER:LC server key</label>
-  <input id="erlc" type="password" autocomplete="off">
-  <div class="row"><input type="checkbox" id="ingame" checked><label for="ingame" style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text)">Also send in-game</label></div>
-</details>
-
-<h2>Message log</h2>
-<ul id="log"></ul>
-
+<div id="top"><b>VPL <span>Race Control</span></b><span><i id="dot"></i><span id="st">Not connected</span></span></div>
+<div id="main">
+  <div id="emoji">🏁</div> 
+  <div id="title">Waiting for Race Control</div>
+  <div id="desc">Keep this window open while you race.</div>
+  <div id="time"></div>
+</div>
+<div id="setup">
+  <input id="code" autocomplete="off" placeholder="Driver feed code">
+  <button id="go">Connect</button>
+</div>
+<div id="hint">Click Connect once so your browser can play alert sounds.</div>
 <script>
-// group, emoji, title, discord text, colour, in-game command, needs confirm
-const FLAGS = [
- ["track","🟢","Green","GREEN FLAG","**Track clear.** Racing may resume at full speed. Green flag conditions apply.",0x2ECC71,":m GREEN FLAG - Track clear. Racing resumes.",0],
- ["track","🟡","Yellow","YELLOW FLAG","**Incident on track.** Reduce speed and be prepared to change direction. **No overtaking** in the affected area until the green flag is shown.",0xF1C40F,":h YELLOW FLAG - Incident ahead. Slow down. No overtaking.",0],
- ["track","🔴","Red","RED FLAG","**Session suspended.** All drivers must slow down immediately and proceed to the pit lane. Do not overtake. Await further instructions from Race Control.",0xE74C3C,":m RED FLAG - Session suspended. Slow down and return to the pits.",1],
- ["neutral","🚓","Safety car","SAFETY CAR DEPLOYED","**Safety car on track.** Form a single line behind the safety car and hold position. **No overtaking** is permitted. Maintain a safe gap.",0xE67E22,":m SAFETY CAR - Line up behind the safety car. No overtaking.",0],
- ["neutral","⚠️","VSC","VIRTUAL SAFETY CAR","**VSC deployed.** All drivers must reduce speed to the VSC delta and hold their position. **No overtaking** is permitted.",0xE67E22,":m VSC DEPLOYED - Slow to VSC pace. No overtaking.",0],
- ["neutral","🟠","VSC ending","VSC ENDING","**VSC ending.** Prepare to resume racing speed. Green flag conditions will apply shortly.",0xE67E22,":h VSC ENDING - Prepare to resume racing speed.",0],
- ["neutral","🔁","SC in this lap","SAFETY CAR IN THIS LAP","**Safety car entering the pits at the end of this lap.** Maintain position and pace. Racing resumes at the green flag. Overtaking remains prohibited until the control line.",0x2ECC71,":h SAFETY CAR IN THIS LAP - Hold position until the green flag.",0],
- ["flags","🔵","Blue","BLUE FLAG","**Faster car approaching.** Lapped drivers must give way and allow the car behind to pass at the earliest safe opportunity.",0x3498DB,":h BLUE FLAG - Faster car approaching. Let them through.",0],
- ["flags","🏳️","White","WHITE FLAG","**Final lap.** The race leader has started the last lap.",0xFFFFFF,":h WHITE FLAG - Final lap.",0],
- ["flags","🏁","Checkered","CHECKERED FLAG","**Race complete.** The session is over. Reduce speed, complete your in-lap and return to the pits. Results are subject to Race Control review.",0xDDDDDD,":m CHECKERED FLAG - Race complete. Return to the pits.",1]
-];
 const $ = id => document.getElementById(id);
-const hook = $("url"), key = $("erlc"), ingame = $("ingame"), status = $("status");
-const css = n => "#" + n.toString(16).padStart(6, "0");
 const get = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
 const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-hook.value = get("rcHook"); key.value = get("rcKey"); ingame.checked = get("rcIn") !== "0";
-if (!hook.value) $("settings").open = true;
-ingame.onchange = () => put("rcIn", ingame.checked ? "1" : "0");
-setInterval(() => $("clock").textContent = new Date().toLocaleTimeString(), 500);
+let es = null, ctx = null, timer = null;
 
-function say(msg, cls) { status.textContent = msg; status.className = cls || ""; }
-
-async function send(f, btn) {
-  const [, emoji, , title, text, color, game] = f;
-  const url = hook.value.trim();
-  if (!/^https:\/\/(\w+\.)?discord(app)?\.com\/api\/webhooks\//.test(url)) {
-    $("settings").open = true; say("Paste your Discord webhook URL first.", "bad"); return;
-  }
-  btn.disabled = true; say("Sending...");
+function beep(n) {
   try {
-    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({username: "VPL Race Control",
-        embeds: [{title: emoji + " " + title, description: text, color, footer: {text: "VPL Race Control"}, timestamp: new Date().toISOString()}]})});
-    if (!r.ok) throw new Error("Discord said " + r.status);
-    put("rcHook", url);
-    let msg = "Sent: " + title + " (Discord)", cls = "ok";
-    const k = key.value.trim();
-    if (k && ingame.checked) {
-      try {
-        const g = await fetch("https://api.erlc.gg/v2/server/command", {method: "POST",
-          headers: {"Content-Type": "application/json", "server-key": k}, body: JSON.stringify({command: game})});
-        if (!g.ok) throw new Error("ER:LC said " + g.status);
-        put("rcKey", k); msg = "Sent: " + title + " (Discord + in-game)";
-      } catch (e) { msg = "Sent to Discord. In-game failed: " + e.message; cls = "bad"; }
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < n; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 880; g.gain.value = 0.15;
+      o.start(ctx.currentTime + i * 0.3); o.stop(ctx.currentTime + i * 0.3 + 0.18);
     }
-    say(msg, cls);
-    if (f[3] !== "BLUE FLAG") {
-      const b = $("banner"), c = css(color), light = [0xF1C40F,0xFFFFFF,0xDDDDDD,0x2ECC71].includes(color);
-      b.style.background = c; b.style.color = light ? "#000" : "#fff"; b.style.borderColor = c;
-      $("bt").textContent = title; $("bs").textContent = "Since " + new Date().toLocaleTimeString();
-    }
-    const li = document.createElement("li");
-    li.innerHTML = "<span></span><span></span>";
-    li.children[0].textContent = emoji + " " + title;
-    li.children[1].textContent = new Date().toLocaleTimeString();
-    $("log").prepend(li);
-    if (navigator.vibrate) navigator.vibrate(40);
-  } catch (e) { say("Not sent. " + e.message, "bad"); }
-  btn.disabled = false;
+  } catch (e) {}
 }
 
-for (const f of FLAGS) {
-  const [grp, emoji, label, , , color, , confirm] = f;
-  const b = document.createElement("button");
-  b.className = "tile"; b.style.setProperty("--c", css(color));
-  b.innerHTML = '<span class="e"></span><span class="t"></span>';
-  b.children[0].textContent = emoji; b.children[1].textContent = label;
-  let timer = null;
-  b.onclick = () => {
-    if (confirm && !b.classList.contains("armed")) {
-      b.classList.add("armed"); b.children[1].textContent = "Tap again";
-      timer = setTimeout(() => { b.classList.remove("armed"); b.children[1].textContent = label; }, 3000);
-      return;
-    }
-    clearTimeout(timer); b.classList.remove("armed"); b.children[1].textContent = label;
-    send(f, b);
-  };
-  $("g-" + grp).appendChild(b);
+function show(m) {
+  const hex = "#" + (m.c >>> 0).toString(16).padStart(6, "0");
+  const light = [0xF1C40F,0xFFFFFF,0xDDDDDD,0x2ECC71].includes(m.c);
+  document.body.style.background = hex;
+  document.body.style.color = light ? "#000" : "#fff";
+  $("emoji").textContent = m.e || "🏁";
+  $("title").textContent = m.t || "Race Control";
+  $("desc").textContent = m.d || "";
+  $("time").textContent = new Date().toLocaleTimeString();
+  document.title = (m.e || "") + " " + (m.t || "Race Control");
+  beep(/RED|DISQ|SAFETY|VIRTUAL/.test(m.t || "") ? 3 : 2);
 }
+
+function connect() {
+  const code = $("code").value.trim();
+  if (!code) { $("st").textContent = "Enter your code"; return; }
+  put("rcDriverCode", code);
+  if (es) es.close();
+  beep(1);
+  es = new EventSource("https://ntfy.sh/" + encodeURIComponent(code) + "/sse");
+  es.onopen = () => { $("dot").className = "on"; $("st").textContent = "Connected"; };
+  es.onerror = () => { $("dot").className = ""; $("st").textContent = "Reconnecting..."; };
+  es.onmessage = ev => {
+    try {
+      const outer = JSON.parse(ev.data);
+      if (outer.event && outer.event !== "message") return;
+      show(JSON.parse(outer.message));
+    } catch (e) {}
+  };
+  es.addEventListener("open", () => { $("dot").className = "on"; $("st").textContent = "Connected"; });
+}
+
+$("go").onclick = connect;
+const fromHash = decodeURIComponent((location.hash || "").slice(1));
+$("code").value = fromHash || get("rcDriverCode");
+if ($("code").value) { $("st").textContent = "Click Connect"; }
+if (fromHash) { $("setup").style.display = "none"; $("hint").innerHTML = "<button id='go2' style='max-width:260px'>Connect</button>"; $("go2").onclick = () => { connect(); $("hint").textContent = ""; }; }
 </script>
 </body>
 </html>
