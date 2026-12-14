@@ -20,13 +20,15 @@
   #setup{padding:14px;max-width:420px;margin:0 auto;width:100%}
   input,button{width:100%;padding:12px;font-size:16px;font-family:inherit;border-radius:8px;border:1px solid #232830;background:#0a0c0f;color:#fff}
   button{margin-top:10px;border:0;background:#e10600;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer}
+  label{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:#c8ccd2}
+  label input{width:auto;margin:0}
   #hint{padding:10px 14px;font-size:12px;color:#7d8693;text-align:center}
 </style>
 </head>
 <body>
 <div id="top"><b>VPL <span>Race Control</span></b><span><i id="dot"></i><span id="st">Not connected</span></span></div>
 <div id="main">
-  <div id="emoji">🏁</div> 
+  <div id="emoji">🏁</div>
   <div id="title">Waiting for Race Control</div>
   <div id="desc">Keep this window open while you race.</div>
   <div id="time"></div>
@@ -35,6 +37,7 @@
   <input id="code" autocomplete="off" placeholder="Driver feed code">
   <button id="go">Connect</button>
 </div>
+<div id="opts" style="max-width:420px;margin:0 auto;padding:0 14px"><label><input type="checkbox" id="voice" checked> Read flags out loud</label></div>
 <div id="hint">Click Connect once so your browser can play alert sounds.</div>
 <script>
 const $ = id => document.getElementById(id);
@@ -54,6 +57,16 @@ function beep(n) {
   } catch (e) {}
 }
 
+function speak(text) {
+  try {
+    if (!("speechSynthesis" in window) || !$("voice").checked) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1; u.volume = 1;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
 function show(m) {
   const hex = "#" + (m.c >>> 0).toString(16).padStart(6, "0");
   const light = [0xF1C40F,0xFFFFFF,0xDDDDDD,0x2ECC71].includes(m.c);
@@ -64,7 +77,10 @@ function show(m) {
   $("desc").textContent = m.d || "";
   $("time").textContent = new Date().toLocaleTimeString();
   document.title = (m.e || "") + " " + (m.t || "Race Control");
-  beep(/RED|DISQ|SAFETY|VIRTUAL/.test(m.t || "") ? 3 : 2);
+  const n = /RED|DISQ|SAFETY|VIRTUAL/.test(m.t || "") ? 3 : 2;
+  beep(n);
+  const sentences = String(m.d || "").split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
+  setTimeout(() => speak(String(m.t || "").toLowerCase() + ". " + sentences), n * 300 + 200);
 }
 
 function connect() {
@@ -73,6 +89,7 @@ function connect() {
   put("rcDriverCode", code);
   if (es) es.close();
   beep(1);
+  speak("Connected");
   es = new EventSource("https://ntfy.sh/" + encodeURIComponent(code) + "/sse");
   es.onopen = () => { $("dot").className = "on"; $("st").textContent = "Connected"; };
   es.onerror = () => { $("dot").className = ""; $("st").textContent = "Reconnecting..."; };
@@ -86,6 +103,8 @@ function connect() {
   es.addEventListener("open", () => { $("dot").className = "on"; $("st").textContent = "Connected"; });
 }
 
+$("voice").checked = get("rcVoice") !== "0";
+$("voice").onchange = () => put("rcVoice", $("voice").checked ? "1" : "0");
 $("go").onclick = connect;
 const fromHash = decodeURIComponent((location.hash || "").slice(1));
 $("code").value = fromHash || get("rcDriverCode");
