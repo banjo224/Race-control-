@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VPL Race Control</title>
+<style>
+  :root{--bg:#07080a;--panel:#101318;--line:#232830;--text:#f2f4f7;--mute:#7d8693;--accent:#e10600}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;padding:14px;padding-bottom:40px;max-width:680px;margin-inline:auto}
+  header{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 12px}
+  header b{font-size:13px;letter-spacing:5px;text-transform:uppercase}
+  header b span{color:var(--accent)}
+  #clock{font:600 13px ui-monospace,monospace;color:var(--mute)}
+  #banner{border-radius:14px;padding:22px 16px;text-align:center;background:#161a20;border:1px solid var(--line);transition:background .25s,color .25s}
+  #banner small{display:block;font-size:11px;letter-spacing:4px;text-transform:uppercase;opacity:.75}
+  #banner strong{display:block;margin-top:6px;font-size:clamp(24px,8vw,38px);letter-spacing:2px;text-transform:uppercase}
+  #banner em{display:block;margin-top:6px;font:normal 12px ui-monospace,monospace;opacity:.75}
+  h2{margin:22px 2px 8px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--mute);font-weight:600}
+  .grid{display:grid;gap:10px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .tile{position:relative;overflow:hidden;min-height:92px;padding:12px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:transform .08s}
+  .tile::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--c)}
+  .tile:active{transform:scale(.96)}
+  .tile .e{font-size:28px;line-height:1}
+  .tile .t{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;text-align:center}
+  .tile.armed{background:var(--c);color:#000}
+  .tile.armed .t{animation:p .6s infinite alternate}
+  .tile:disabled{opacity:.4}
